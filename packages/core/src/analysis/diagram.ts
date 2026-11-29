@@ -284,6 +284,31 @@ function getTagEnd(source: string, tag: TemplateTagInfo): number {
   return source.indexOf('>', lastAttributeEnd)
 }
 
+function findMatchingClosingTag(source: string, tagName: string, fromIndex: number): number {
+  const openPattern = new RegExp(`<${tagName}\\b`, 'g')
+  const closeTag = `</${tagName}>`
+  let depth = 1
+  let searchIndex = fromIndex
+
+  while (searchIndex < source.length) {
+    openPattern.lastIndex = searchIndex
+    const openMatch = openPattern.exec(source)
+    const closeIndex = source.indexOf(closeTag, searchIndex)
+
+    if (closeIndex === -1) return -1
+    if (openMatch !== null && openMatch.index < closeIndex) {
+      depth += 1
+      searchIndex = openMatch.index + openMatch[0].length
+    } else {
+      depth -= 1
+      if (depth === 0) return closeIndex
+      searchIndex = closeIndex + closeTag.length
+    }
+  }
+
+  return -1
+}
+
 function getCaption(source: string, tag: TemplateTagInfo, path: string): string {
   if (tag.tagName === 'img') {
     return tag.attributes.find((attribute) => attribute.name === 'bind-alt')?.value ?? path
@@ -292,7 +317,7 @@ function getCaption(source: string, tag: TemplateTagInfo, path: string): string 
 
   const tagEnd = getTagEnd(source, tag)
   if (tagEnd < 0) return path
-  const closingStart = source.indexOf(`</${tag.tagName}>`, tagEnd + 1)
+  const closingStart = findMatchingClosingTag(source, tag.tagName, tagEnd + 1)
   if (closingStart < 0) return path
 
   const ownText = source

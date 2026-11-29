@@ -433,6 +433,25 @@ export class Base {
     })
   })
 
+  it('uses the matching closing tag for nested elements of the same type', () => {
+    const template = `<pelela view-model="Base">
+  <button click="action">A<button>B</button>C</button>
+</pelela>`
+    const tsSource = 'export class Base { action(): void {} }'
+
+    expect(buildComponentDiagram(template, tsSource).bindings).toEqual([
+      {
+        tag: 'button',
+        caption: 'ABC',
+        attribute: 'click',
+        path: 'action',
+        target: 'Base',
+        targetMember: 'action',
+        arrow: '-->',
+      },
+    ])
+  })
+
   it('produces the same diagram when bindings are reordered in the template', () => {
     const reorderedTemplate = `<pelela view-model="Base">
   <div if="hasKilometers"></div>
