@@ -116,6 +116,9 @@ const commands = {
     hint: 'El último segmento es el nombre del componente y debe estar en PascalCase (ej.: components/MiComponente).',
     success: 'Componente movido a "{{path}}".',
   },
+  diagram: {
+    success: 'Diagrama escrito en "{{path}}".',
+  },
   new: {
     title: 'Nuevo componente',
     prompt: 'Nombre del componente (PascalCase)',

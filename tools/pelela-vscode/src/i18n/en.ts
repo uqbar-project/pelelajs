@@ -114,6 +114,9 @@ const commands = {
     hint: 'The last segment is the component name and must be PascalCase (e.g., components/MyComponent).',
     success: 'Component moved to "{{path}}".',
   },
+  diagram: {
+    success: 'Diagram written to "{{path}}".',
+  },
   new: {
     title: 'New component',
     prompt: 'Component name (PascalCase)',

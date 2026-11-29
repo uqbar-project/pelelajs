@@ -23,7 +23,7 @@ const SET_CONTEXT_COMMAND = 'setContext'
 const ENABLED_CONTEXT = 'pelela.enabled'
 const WATCHER_COUNT = 1
 const PROVIDER_SUBSCRIPTION_COUNT = 7
-const COMMAND_SUBSCRIPTION_COUNT = 5
+const COMMAND_SUBSCRIPTION_COUNT = 6
 const WATCHED_TEMPLATE = 'nav-bar.pelela'
 const WATCHED_VIEW_MODEL = 'nav-bar.ts'
 const INVALID_TEMPLATE_CONTENT = '<div onclick="handler"></div>'
@@ -83,6 +83,7 @@ describe('activate', () => {
     assert.equal(context.subscriptions[PROVIDER_SUBSCRIPTION_COUNT], lastOutputChannel())
     assert.notEqual(getRegisteredCommand(PELELA_COMMANDS.renameComponent), undefined)
     assert.notEqual(getRegisteredCommand(PELELA_COMMANDS.moveComponent), undefined)
+    assert.notEqual(getRegisteredCommand(PELELA_COMMANDS.diagramComponent), undefined)
     assert.notEqual(getRegisteredCommand(PELELA_COMMANDS.newComponent), undefined)
     assert.notEqual(getRegisteredCommand(PELELA_COMMANDS.addTesting), undefined)
   })

@@ -89,6 +89,9 @@ type CommandMessages = {
     hint: string
     success: string
   }
+  diagram: {
+    success: string
+  }
   new: {
     title: string
     prompt: string

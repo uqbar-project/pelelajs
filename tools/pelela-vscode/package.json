@@ -58,6 +58,10 @@
         "title": "%moveComponent%"
       },
       {
+        "command": "pelela.diagramComponent",
+        "title": "%diagramComponent%"
+      },
+      {
         "command": "pelela.newComponent",
         "title": "%newComponent%"
       },
@@ -79,14 +83,26 @@
           "group": "pelela@2"
         },
         {
+          "command": "pelela.diagramComponent",
+          "when": "resourceExtname == .pelela || (resourceExtname == .ts && resourcePath =~ /(^|[\\/\\\\])src[\\/\\\\]/)",
+          "group": "pelela@3"
+        },
+        {
           "command": "pelela.addTesting",
           "when": "explorerResourceIsFolder && explorerResourceIsRoot",
-          "group": "pelela@3"
+          "group": "pelela@4"
         },
         {
           "command": "pelela.newComponent",
           "when": "explorerResourceIsFolder",
           "group": "navigation@10"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "pelela.diagramComponent",
+          "when": "editorLangId == pelela || (resourceExtname == .ts && resourcePath =~ /(^|[\\/\\\\])src[\\/\\\\]/)",
+          "group": "pelela@1"
         }
       ],
       "commandPalette": [
@@ -96,6 +112,10 @@
         },
         {
           "command": "pelela.moveComponent",
+          "when": "editorLangId == pelela"
+        },
+        {
+          "command": "pelela.diagramComponent",
           "when": "editorLangId == pelela"
         }
       ]

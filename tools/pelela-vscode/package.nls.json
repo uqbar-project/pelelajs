@@ -1,6 +1,7 @@
 {
   "renameComponent": "✏️ Pelela: Rename component",
   "moveComponent": "📦 Pelela: Move component",
+  "diagramComponent": "🧬 Pelela: Generate diagram",
   "newComponent": "➕ Pelela: Add new component",
   "addTesting": "🧪 Pelela: Add testing",
   "cliPathDescription": "Path to the Pelela CLI entrypoint. Leave it empty to use the CLI installed in the project.",

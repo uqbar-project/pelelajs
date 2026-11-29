@@ -2,12 +2,14 @@ import * as vscode from 'vscode'
 import { addTesting } from './addTesting'
 import { createCliRunner } from './cliRunner'
 import { createComponent } from './createComponent'
+import { diagramComponent } from './diagramComponent'
 import { moveComponent } from './moveComponent'
 import { renameComponent } from './renameComponent'
 
 export const PELELA_COMMANDS = {
   renameComponent: 'pelela.renameComponent',
   moveComponent: 'pelela.moveComponent',
+  diagramComponent: 'pelela.diagramComponent',
   newComponent: 'pelela.newComponent',
   addTesting: 'pelela.addTesting',
 } as const
@@ -25,6 +27,9 @@ export function registerPelelaCommands(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand(PELELA_COMMANDS.moveComponent, (uri?: vscode.Uri) =>
       moveComponent(runCli, uri)
+    ),
+    vscode.commands.registerCommand(PELELA_COMMANDS.diagramComponent, (uri?: vscode.Uri) =>
+      diagramComponent(runCli, uri)
     ),
     vscode.commands.registerCommand(PELELA_COMMANDS.newComponent, (uri?: vscode.Uri) =>
       createComponent(runCli, uri)

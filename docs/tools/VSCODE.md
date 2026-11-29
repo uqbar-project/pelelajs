@@ -20,10 +20,11 @@ The extension exposes the project CLI operations in the editor, so students do n
 | --- | --- | --- |
 | `Pelela: Rename component` | Explorer context menu, command palette | `pelela rename <component> <newName>` |
 | `Pelela: Move component` | Explorer context menu, command palette | `pelela move <component> <destination>` |
+| `🧬 Pelela: Generate diagram` | Explorer and editor context menus for `.pelela` and `src/**/*.ts` | `pelela diagram <component>` |
 | `Pelela: New component` | Explorer context menu on a folder | `pelela new <folder/name>` |
 | `Pelela: Add testing` | Command palette | `pelela add testing` |
 
-Rename and move require a sibling `.pelela` template: a `.ts` file without one is reported as not a component before the CLI runs. The extension only validates that the input is not empty; name validation stays in the CLI, which is the single source of truth.
+Rename, move and diagram require a sibling `.pelela` template: a `.ts` file without one is reported as not a component before the CLI runs. The diagram handler invokes the CLI with the component path and opens the generated Markdown file when the process succeeds. The extension only validates that the input is not empty; name validation stays in the CLI, which is the single source of truth.
 
 The commands spawn `node <entrypoint>` without a shell. The entrypoint is read from the `bin` field of the `pelelajs` package installed in the project (or the monorepo root), so the same code path works on Windows and POSIX. All arguments reach the CLI with forward slashes, and the process receives `NO_COLOR=1`, `FORCE_COLOR=0` and `PELELA_SKIP_UPDATE_CHECK=1`.
 

@@ -6,10 +6,11 @@ import { t } from '../../src/i18n'
 import { getMessages, getRegisteredCommand, lastOutputChannel } from '../vscode-stub'
 
 const OUTPUT_CHANNEL_NAME = 'Pelela'
-const REGISTERED_COMMAND_COUNT = 5
+const REGISTERED_COMMAND_COUNT = 6
 const COMMAND_IDS = [
   PELELA_COMMANDS.renameComponent,
   PELELA_COMMANDS.moveComponent,
+  PELELA_COMMANDS.diagramComponent,
   PELELA_COMMANDS.newComponent,
   PELELA_COMMANDS.addTesting,
 ]
@@ -23,6 +24,7 @@ describe('registerPelelaCommands', () => {
     assert.deepEqual(COMMAND_IDS, [
       'pelela.renameComponent',
       'pelela.moveComponent',
+      'pelela.diagramComponent',
       'pelela.newComponent',
       'pelela.addTesting',
     ])
@@ -55,6 +57,16 @@ describe('registerPelelaCommands', () => {
     registerPelelaCommands(createContext())
 
     await getRegisteredCommand(PELELA_COMMANDS.moveComponent)?.()
+
+    assert.deepEqual(getMessages(), [
+      { kind: 'error', message: t('commands.error.noComponentSelected') },
+    ])
+  })
+
+  it('routes the diagram command to the diagram handler', async () => {
+    registerPelelaCommands(createContext())
+
+    await getRegisteredCommand(PELELA_COMMANDS.diagramComponent)?.()
 
     assert.deepEqual(getMessages(), [
       { kind: 'error', message: t('commands.error.noComponentSelected') },
