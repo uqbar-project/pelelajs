@@ -208,6 +208,84 @@ export class Cart extends DisplayNameBase {
     })
   })
 
+  it('associates constructor parameter properties with their class', () => {
+    const template = `<pelela view-model="Cart">
+  <span bind-content="product.bodyName"></span>
+  <span bind-content="product.paramName"></span>
+</pelela>`
+    const tsSource = `export class Product {
+  bodyName: string = ''
+
+  constructor(public paramName: string) {}
+}
+
+export class Cart {
+  product: Product = new Product('')
+}`
+
+    expect(buildComponentDiagram(template, tsSource)).toEqual({
+      viewModelName: 'Cart',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'product.bodyName',
+          attribute: 'bind-content',
+          path: 'product.bodyName',
+          target: 'Product',
+          targetMember: 'bodyName',
+          arrow: '..>',
+        },
+        {
+          tag: 'span',
+          caption: 'product.paramName',
+          attribute: 'bind-content',
+          path: 'product.paramName',
+          target: 'Product',
+          targetMember: 'paramName',
+          arrow: '..>',
+        },
+      ],
+      viewModelMembers: [{ name: 'product', kind: 'property', typeName: 'Product' }],
+      domainClasses: [
+        {
+          name: 'Product',
+          members: [
+            { name: 'bodyName', kind: 'property', typeName: 'string' },
+            { name: 'paramName', kind: 'property', typeName: 'string' },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('keeps members inherited across multiple levels in the view model', () => {
+    const template = '<pelela view-model="Cart"><span bind-content="label"></span></pelela>'
+    const tsSource = `export class Root {
+  label: string = ''
+}
+
+export class Base extends Root {}
+
+export class Cart extends Base {}`
+
+    expect(buildComponentDiagram(template, tsSource)).toEqual({
+      viewModelName: 'Cart',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'label',
+          attribute: 'bind-content',
+          path: 'label',
+          target: 'Cart',
+          targetMember: 'label',
+          arrow: '-->',
+        },
+      ],
+      viewModelMembers: [{ name: 'label', kind: 'property', typeName: 'string' }],
+      domainClasses: [],
+    })
+  })
+
   it('keeps a library member on the view model without creating a domain class', () => {
     const template = '<pelela view-model="Base"><span bind-content="items.length"></span></pelela>'
     const tsSource = 'export class Base { items: string[] = [] }'

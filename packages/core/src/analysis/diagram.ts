@@ -91,7 +91,33 @@ function findClassType(
 function getDeclaringClass(symbol: ts.Symbol): ts.ClassDeclaration | undefined {
   const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
   if (declaration === undefined) return undefined
-  return ts.isClassDeclaration(declaration.parent) ? declaration.parent : undefined
+  if (ts.isClassDeclaration(declaration.parent)) return declaration.parent
+  if (ts.isConstructorDeclaration(declaration.parent)) {
+    return ts.isClassDeclaration(declaration.parent.parent) ? declaration.parent.parent : undefined
+  }
+  return undefined
+}
+
+function isSameOrBaseClass(
+  declaringClass: ts.ClassDeclaration,
+  targetType: ts.Type,
+  checker: ts.TypeChecker,
+): boolean {
+  const targetSymbol = targetType.getSymbol()
+  const targetDeclaration = targetSymbol?.valueDeclaration ?? targetSymbol?.declarations?.[0]
+  if (targetDeclaration === undefined || !ts.isClassDeclaration(targetDeclaration)) return false
+  if (targetDeclaration === declaringClass) return true
+
+  const baseTypes = checker.getTypeAtLocation(targetDeclaration).getBaseTypes() ?? []
+  return baseTypes.some((baseType) => {
+    const baseSymbol = baseType.getSymbol()
+    const baseDeclaration = baseSymbol?.valueDeclaration ?? baseSymbol?.declarations?.[0]
+    return (
+      baseDeclaration !== undefined &&
+      ts.isClassDeclaration(baseDeclaration) &&
+      isSameOrBaseClass(declaringClass, baseType, checker)
+    )
+  })
 }
 
 function isAllowedMember(symbol: ts.Symbol): boolean {
@@ -150,6 +176,17 @@ function withCurrentType(state: BindingResolution, currentType: ts.Type): Bindin
   }
 }
 
+function isInheritanceChainForTarget(
+  context: ViewModelProgramContext,
+  declaringClass: ts.ClassDeclaration,
+  targetName: string,
+): boolean {
+  const targetClassDeclaration = findClassType(context, targetName)
+  if (targetClassDeclaration === undefined) return false
+  const targetClassType = context.checker.getTypeAtLocation(targetClassDeclaration)
+  return isSameOrBaseClass(declaringClass, targetClassType, context.checker)
+}
+
 function resolveBindingTarget(
   context: ViewModelProgramContext,
   viewModelName: string,
@@ -177,6 +214,20 @@ function resolveBindingTarget(
     if (declaringClass?.getSourceFile().fileName !== context.sourceFile.fileName) {
       return withCurrentType(state, currentType)
     }
+
+    const isInheritanceChain =
+      declaringClass !== undefined &&
+      isInheritanceChainForTarget(context, declaringClass, state.target)
+
+    if (isInheritanceChain) {
+      return {
+        currentType,
+        target: state.target,
+        targetMember: segment,
+        domainClass: state.domainClass,
+      }
+    }
+
     const className = declaringClass.name?.text
     if (
       className === undefined ||
