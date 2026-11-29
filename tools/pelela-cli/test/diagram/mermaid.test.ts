@@ -48,6 +48,18 @@ describe('mermaid renderer', () => {
     )
   })
 
+  it('escapes braces in captions', () => {
+    const template = `<pelela view-model="Base">
+  <button click="convert">{value}</button>
+</pelela>`
+    const tsSource = 'export class Base { convert(): void {} }'
+    const diagram = buildComponentDiagram(template, tsSource)
+
+    expect(renderer.render(diagram, { includeTypes: true })).toContain(
+      'button \\{value\\} click convert',
+    )
+  })
+
   it('does not render CSS bindings', () => {
     const template = `<pelela view-model="Base">
   <div bind-class="kilometersClass" bind-style="style"></div>

@@ -1,8 +1,12 @@
 import type { ComponentDiagram, DiagramBinding, DiagramMember } from 'pelelajs/analysis'
 import type { DiagramRenderer, DiagramRenderOptions } from '../renderer'
 
+function escapeMermaidCaption(caption: string): string {
+  return caption.replace(/\{/g, '\\{').replace(/\}/g, '\\}')
+}
+
 function renderBinding(binding: DiagramBinding): string {
-  const caption = binding.caption === '' ? [] : [binding.caption]
+  const caption = binding.caption === '' ? [] : [escapeMermaidCaption(binding.caption)]
   return `    ${[binding.tag, ...caption, binding.attribute, binding.path].join(' ')}`
 }
 
