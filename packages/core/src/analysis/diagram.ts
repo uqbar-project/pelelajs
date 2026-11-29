@@ -1,4 +1,4 @@
-import * as path from 'node:path'
+import * as nodePath from 'node:path'
 import * as ts from 'typescript'
 import { LINK_PREFIX, PROP_PREFIX } from '../commons/dom'
 import { isBindingAttribute } from '../validation/bindingAttributeUtils'
@@ -53,7 +53,7 @@ function compareStrings(left: string, right: string): number {
 }
 
 function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
-  const normalizedTsPath = path.resolve(tsPath)
+  const normalizedTsPath = nodePath.resolve(tsPath)
   const compilerOptions = resolveCompilerOptions(tsPath)
   const host = ts.createCompilerHost(compilerOptions)
   const originalGetSourceFile = host.getSourceFile.bind(host)
@@ -61,13 +61,13 @@ function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
   const originalReadFile = host.readFile.bind(host)
 
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) =>
-    path.resolve(fileName) === normalizedTsPath
+    nodePath.resolve(fileName) === normalizedTsPath
       ? ts.createSourceFile(fileName, tsSource, languageVersion, true)
       : originalGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
   host.fileExists = (fileName) =>
-    path.resolve(fileName) === normalizedTsPath || originalFileExists(fileName)
+    nodePath.resolve(fileName) === normalizedTsPath || originalFileExists(fileName)
   host.readFile = (fileName) =>
-    path.resolve(fileName) === normalizedTsPath ? tsSource : originalReadFile(fileName)
+    nodePath.resolve(fileName) === normalizedTsPath ? tsSource : originalReadFile(fileName)
 
   return ts.createProgram([tsPath], compilerOptions, host)
 }
@@ -189,7 +189,7 @@ function resolveBindingSegment(
   context: ViewModelProgramContext,
   viewModelName: string,
 ): BindingResolution {
-  const symbol = context.checker.getPropertyOfType(state.currentType, segment)
+  const symbol = context.checker.getPropertyOfType(getNonNullableType(state.currentType), segment)
   if (symbol === undefined) return state
   const currentType = context.checker.getTypeOfSymbol(symbol)
 

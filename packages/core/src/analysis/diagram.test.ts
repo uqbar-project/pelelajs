@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -472,6 +472,44 @@ export class Base {
       viewModelMembers: [{ name: 'value', kind: 'property', typeName: 'string' }],
       domainClasses: [],
     })
+  })
+
+  it('reaches a domain class through an optional property with strict null checks', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'pelela-diagram-'))
+    tempDirectories.push(directory)
+    writeFileSync(
+      join(directory, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          target: 'ESNext',
+          module: 'ESNext',
+          moduleResolution: 'Bundler',
+          strictNullChecks: true,
+        },
+      }),
+    )
+    const tsPath = join(directory, 'cart.ts')
+    writeFileSync(
+      tsPath,
+      `export class Product { name: string = '' }
+
+export class Cart { selected: Product | undefined = undefined }`,
+    )
+    const template = '<pelela view-model="Cart"><span bind-content="selected.name"></span></pelela>'
+
+    expect(buildComponentDiagram(template, readFileSync(tsPath, 'utf-8'), tsPath).bindings).toEqual(
+      [
+        {
+          tag: 'span',
+          caption: 'selected.name',
+          attribute: 'bind-content',
+          path: 'selected.name',
+          target: 'Product',
+          targetMember: 'name',
+          arrow: '..>',
+        },
+      ],
+    )
   })
 
   it('produces the same diagram when bindings are reordered in the template', () => {
