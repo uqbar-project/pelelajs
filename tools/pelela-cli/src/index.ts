@@ -1,6 +1,7 @@
 import chalk from 'chalk'
 import { Command } from 'commander'
 import { addCommand } from './commands/add'
+import { diagramCommand } from './commands/diagram'
 import { initCommand } from './commands/init'
 import { moveCommand } from './commands/move'
 import { newCommand } from './commands/new'
@@ -89,6 +90,25 @@ async function main(): Promise<void> {
     .action(async (source: string, destination: string) => {
       try {
         await moveCommand({ source, destination })
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error)
+        warn(chalk.red.bold(`${t('errors.prefix')} `), chalk.red(errorMessage))
+        process.exit(1)
+      }
+    })
+
+  program
+    .command('diagram <path/componentName>')
+    .description(t('commands.diagram.description'))
+    .option('-o, --output <file>', t('commands.diagram.options.output'))
+    .option('--types', t('commands.diagram.options.types'))
+    .action(async (componentName: string, options: { output?: string; types?: boolean }) => {
+      try {
+        await diagramCommand({
+          componentName,
+          output: options.output,
+          types: options.types,
+        })
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error)
         warn(chalk.red.bold(`${t('errors.prefix')} `), chalk.red(errorMessage))

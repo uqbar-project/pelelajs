@@ -87,6 +87,22 @@
       "messages": {
         "success": "✅ Component moved from \"{{source}}\" to \"{{destination}}\" successfully"
       }
+    },
+    "diagram": {
+      "description": "🧬 Generate a Mermaid diagram of a component and its view model",
+      "options": {
+        "output": "Write the diagram to <file> instead of the component directory",
+        "types": "Include types in view model and domain members"
+      },
+      "error": {
+        "templateNotFound": "Could not find a template for component \"{{name}}\"",
+        "invalidTemplate": "Could not build a diagram from \"{{path}}\"",
+        "viewModelNotFound": "Could not find the view model file at \"{{path}}\"",
+        "writeFailed": "Could not write the diagram to \"{{path}}\": {{error}}"
+      },
+      "messages": {
+        "success": "✅ Diagram written to \"{{path}}\""
+      }
     }
   },
   "messages": {

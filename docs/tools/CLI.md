@@ -31,6 +31,19 @@ graph TD
 
 4. **Version Detectors:** Validates the Node.js environment to ensure compatibility with PelelaJS requirements before executing heavy disk operations.
 
+5. **Diagram Pipeline:** `pelela diagram` delegates to `buildComponentDiagram()` from `pelelajs/analysis` and renders the resulting IR through a format registry. Mermaid is the first renderer; additional formats can be registered without changing the command.
+
+## Diagrams
+
+The diagram command reads a component's `.pelela` file and its view model `.ts` file, builds a renderer-independent model in the core package, and writes a Markdown file with an embedded Mermaid `classDiagram`. The `--types` flag is a renderer option, so the IR always keeps type information. A `--output <file>` path overrides the default `<component-kebab>.md` next to the template.
+
+```bash
+pelela diagram base --types
+pelela diagram components/cart/Cart --output docs/cart.md
+```
+
+Renderers live under `src/diagram/renderers/` and implement the `DiagramRenderer` interface. The registry in `src/diagram/renderers/index.ts` maps each supported format to its renderer, keeping the CLI action thin and leaving room for PlantUML or Excalidraw exporters.
+
 ## Extending the CLI
 
 When contributing to the CLI:

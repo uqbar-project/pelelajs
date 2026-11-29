@@ -139,6 +139,20 @@ pelela move components/dashboard/Dashboard pages/reports/Reports
 
 El comando mueve el conjunto `.ts` y `.pelela`, mueve el `.css` y el `.spec.ts` si existen, actualiza el nombre del view-model (incluido el `describe` del spec) y las referencias/imports. No sobrescribe archivos existentes ni mueve otros recursos de las carpetas.
 
+### Generar un diagrama
+
+`diagram` genera un diagrama Mermaid en Markdown al lado del `.pelela`:
+
+```bash
+pelela diagram base
+pelela diagram components/cart/Cart --types
+pelela diagram base --output docs/base.md
+```
+
+Por defecto el archivo se llama como el componente en kebab-case (por ejemplo `src/base.md`). Con `--types` se muestran los tipos de las propiedades y el retorno de los métodos. `--output` permite elegir otra ruta.
+
+El diagrama muestra los bindings entre la vista y el view model, sin `bind-class` ni `bind-style`. Los captions son el texto propio del elemento o, si no lo tiene, la ruta del binding; nunca se toman de `class`, `style`, `placeholder` ni `label`.
+
 ## Inicio rápido después de la inicialización
 
 Después de ejecutar `pelela init MiProyecto` (que crea el directorio `miproyecto` e instala las dependencias):
@@ -180,6 +194,7 @@ pnpm -C tools/pelela-cli biome:check:fix
 
 - **Scaffolding de proyectos** - Crear rápidamente nuevos proyectos PelelaJS desde una plantilla
 - **Gestión de componentes** - Crear y renombrar componentes con convenciones de nombres consistentes
+- **Diagramas** - Generar un diagrama Mermaid de los bindings entre la vista y el view model
 - **Normalización de nombres** - Los nombres de componentes se normalizan automáticamente a PascalCase
 - **Convención kebab-case** - Los archivos de componentes se crean en kebab-case (`my-component.ts`)
 - **Búsqueda recursiva** - El comando `rename` busca componentes recursivamente en el proyecto
@@ -196,6 +211,8 @@ El CLI está organizado en módulos lógicos:
 - **`commands/new.ts`** - Lógica de creación de componentes
 - **`commands/rename.ts`** - Lógica de renombramiento de componentes
 - **`commands/move.ts`** - Lógica de movimiento de componentes
+- **`commands/diagram.ts`** - Lógica de generación del diagrama
+- **`diagram/renderers/`** - Renderers por formato (Mermaid) y registro extensible
 - **`utils/componentFiles.ts`** - Utilidades para gestión de archivos de componentes (creación, renombramiento, normalización de nombres)
 - **`utils/version.ts`** - Verificación de versiones contra el registro NPM
 - **`utils/shell.ts`** - Utilidades de shell (operaciones de archivos, gestión de directorios)
