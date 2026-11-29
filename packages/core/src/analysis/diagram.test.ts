@@ -1,5 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
 import { buildComponentDiagram } from './index'
+
+const tempDirectories: string[] = []
+
+afterEach(() => {
+  tempDirectories.splice(0).forEach((directory) => {
+    rmSync(directory, { recursive: true, force: true })
+  })
+})
 
 const BASE_TEMPLATE = `<pelela view-model="Base">
   <div class="card">
@@ -161,6 +172,39 @@ export class Cart {
           members: [{ name: 'name', kind: 'property', typeName: 'string' }],
         },
       ],
+    })
+  })
+
+  it('includes members inherited from a base class imported with a relative path', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'pelela-diagram-'))
+    tempDirectories.push(directory)
+    writeFileSync(
+      join(directory, 'display-name.ts'),
+      'export class DisplayNameBase {\n  label: string = ""\n}\n',
+    )
+    const tsPath = join(directory, 'cart.ts')
+    const tsSource = `import { DisplayNameBase } from './display-name'
+
+export class Cart extends DisplayNameBase {
+  selected: string = ''
+}`
+    const template = '<pelela view-model="Cart"><span bind-content="label"></span></pelela>'
+
+    expect(buildComponentDiagram(template, tsSource, tsPath)).toEqual({
+      viewModelName: 'Cart',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'label',
+          attribute: 'bind-content',
+          path: 'label',
+          target: 'Cart',
+          targetMember: 'label',
+          arrow: '-->',
+        },
+      ],
+      viewModelMembers: [{ name: 'label', kind: 'property', typeName: 'string' }],
+      domainClasses: [],
     })
   })
 

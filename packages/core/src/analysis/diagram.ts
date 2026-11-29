@@ -51,22 +51,21 @@ function compareStrings(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0
 }
 
-function createProgramForSource(tsSource: string): ts.Program {
-  const compilerOptions = resolveCompilerOptions(VIRTUAL_TS_PATH)
+function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
+  const compilerOptions = resolveCompilerOptions(tsPath)
   const host = ts.createCompilerHost(compilerOptions)
   const originalGetSourceFile = host.getSourceFile.bind(host)
   const originalFileExists = host.fileExists.bind(host)
   const originalReadFile = host.readFile.bind(host)
 
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) =>
-    fileName === VIRTUAL_TS_PATH
+    fileName === tsPath
       ? ts.createSourceFile(fileName, tsSource, languageVersion, true)
       : originalGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
-  host.fileExists = (fileName) => fileName === VIRTUAL_TS_PATH || originalFileExists(fileName)
-  host.readFile = (fileName) =>
-    fileName === VIRTUAL_TS_PATH ? tsSource : originalReadFile(fileName)
+  host.fileExists = (fileName) => fileName === tsPath || originalFileExists(fileName)
+  host.readFile = (fileName) => (fileName === tsPath ? tsSource : originalReadFile(fileName))
 
-  return ts.createProgram([VIRTUAL_TS_PATH], compilerOptions, host)
+  return ts.createProgram([tsPath], compilerOptions, host)
 }
 
 function getNonNullableType(type: ts.Type): ts.Type {
@@ -175,7 +174,7 @@ function resolveBindingTarget(
     const currentType = context.checker.getTypeOfSymbol(symbol)
 
     const declaringClass = getDeclaringClass(symbol)
-    if (declaringClass?.getSourceFile().fileName !== VIRTUAL_TS_PATH) {
+    if (declaringClass?.getSourceFile().fileName !== context.sourceFile.fileName) {
       return withCurrentType(state, currentType)
     }
     const className = declaringClass.name?.text
@@ -307,9 +306,14 @@ function collectMembers(
 /**
  * Builds a renderer-independent model of the bindings between a template and
  * its view model. Type information always stays in the model so every renderer
- * can decide whether to show it.
+ * can decide whether to show it. A real `tsPath` lets relative imports and
+ * compiler options resolve from the view model's project.
  */
-export function buildComponentDiagram(templateSource: string, tsSource: string): ComponentDiagram {
+export function buildComponentDiagram(
+  templateSource: string,
+  tsSource: string,
+  tsPath: string = VIRTUAL_TS_PATH,
+): ComponentDiagram {
   const tags = scanTemplate(templateSource)
   const viewModelName = getViewModelName(tags)
   if (viewModelName === undefined) {
@@ -317,8 +321,8 @@ export function buildComponentDiagram(templateSource: string, tsSource: string):
   }
 
   const context = createViewModelProgramContextFromProgram(
-    createProgramForSource(tsSource),
-    VIRTUAL_TS_PATH,
+    createProgramForSource(tsSource, tsPath),
+    tsPath,
   )
   const bindings = collectBindings(templateSource, tags, context, viewModelName)
   const domainClassNames = Array.from(

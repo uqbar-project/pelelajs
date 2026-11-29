@@ -15,9 +15,10 @@ function buildDiagram(
   templateSource: string,
   tsSource: string,
   templatePath: string,
+  viewModelPath: string,
 ): ComponentDiagram {
   try {
-    return buildComponentDiagram(templateSource, tsSource)
+    return buildComponentDiagram(templateSource, tsSource, viewModelPath)
   } catch {
     throw new Error(t('commands.diagram.error.invalidTemplate', { path: templatePath }))
   }
@@ -39,6 +40,7 @@ export async function diagramCommand(options: DiagramCommandOptions): Promise<vo
     readFileSync(templatePath, 'utf-8'),
     readFileSync(viewModelPath, 'utf-8'),
     templatePath,
+    viewModelPath,
   )
   const markdown = getDiagramRenderer('mermaid').render(diagram, {
     includeTypes: options.types ?? false,
