@@ -285,24 +285,32 @@ function getTagEnd(source: string, tag: TemplateTagInfo): number {
 }
 
 function findMatchingClosingTag(source: string, tagName: string, fromIndex: number): number {
-  const openPattern = new RegExp(`<${tagName}\\b`, 'g')
+  const openTag = `<${tagName}`
   const closeTag = `</${tagName}>`
   let depth = 1
   let searchIndex = fromIndex
 
   while (searchIndex < source.length) {
-    openPattern.lastIndex = searchIndex
-    const openMatch = openPattern.exec(source)
-    const closeIndex = source.indexOf(closeTag, searchIndex)
+    const nextOpen = source.indexOf(openTag, searchIndex)
+    const nextClose = source.indexOf(closeTag, searchIndex)
 
-    if (closeIndex === -1) return -1
-    if (openMatch !== null && openMatch.index < closeIndex) {
-      depth += 1
-      searchIndex = openMatch.index + openMatch[0].length
+    if (nextClose === -1) return -1
+    if (nextOpen !== -1 && nextOpen < nextClose) {
+      const charAfterOpen = source[nextOpen + openTag.length]
+      const isTagBoundary =
+        charAfterOpen === ' ' ||
+        charAfterOpen === '>' ||
+        charAfterOpen === '\t' ||
+        charAfterOpen === '\n' ||
+        charAfterOpen === '\r'
+      if (isTagBoundary) {
+        depth += 1
+      }
+      searchIndex = nextOpen + openTag.length
     } else {
       depth -= 1
-      if (depth === 0) return closeIndex
-      searchIndex = closeIndex + closeTag.length
+      if (depth === 0) return nextClose
+      searchIndex = nextClose + closeTag.length
     }
   }
 
