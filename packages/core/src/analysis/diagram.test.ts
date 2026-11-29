@@ -403,6 +403,36 @@ export class Base {
     ])
   })
 
+  it('keeps a view model method, getter or setter as a direct binding target', () => {
+    const template = '<pelela view-model="Base"><span bind-content="selected.name"></span></pelela>'
+    const tsSource = `export class Item {
+  name: string = ''
+}
+
+export class Base {
+  get selected(): Item {
+    return new Item()
+  }
+}`
+
+    expect(buildComponentDiagram(template, tsSource)).toEqual({
+      viewModelName: 'Base',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'selected.name',
+          attribute: 'bind-content',
+          path: 'selected.name',
+          target: 'Base',
+          targetMember: 'selected',
+          arrow: '-->',
+        },
+      ],
+      viewModelMembers: [{ name: 'selected', kind: 'property', typeName: 'Item' }],
+      domainClasses: [],
+    })
+  })
+
   it('produces the same diagram when bindings are reordered in the template', () => {
     const reorderedTemplate = `<pelela view-model="Base">
   <div if="hasKilometers"></div>

@@ -165,15 +165,7 @@ interface BindingTarget {
 interface BindingResolution extends BindingTarget {
   currentType: ts.Type
   domainClass: string | undefined
-}
-
-function withCurrentType(state: BindingResolution, currentType: ts.Type): BindingResolution {
-  return {
-    currentType,
-    target: state.target,
-    targetMember: state.targetMember,
-    domainClass: state.domainClass,
-  }
+  isMethodOrAccessor: boolean
 }
 
 function isInheritanceChainForTarget(
@@ -185,6 +177,70 @@ function isInheritanceChainForTarget(
   if (targetClassDeclaration === undefined) return false
   const targetClassType = context.checker.getTypeAtLocation(targetClassDeclaration)
   return isSameOrBaseClass(declaringClass, targetClassType, context.checker)
+}
+
+function resolveBindingSegment(
+  state: BindingResolution,
+  segment: string,
+  context: ViewModelProgramContext,
+  viewModelName: string,
+): BindingResolution {
+  const symbol = context.checker.getPropertyOfType(state.currentType, segment)
+  if (symbol === undefined) return state
+  const currentType = context.checker.getTypeOfSymbol(symbol)
+
+  const isMethodOrAccessor =
+    (symbol.flags &
+      (ts.SymbolFlags.Method | ts.SymbolFlags.GetAccessor | ts.SymbolFlags.SetAccessor)) !==
+    0
+
+  const declaringClass = getDeclaringClass(symbol)
+  if (declaringClass?.getSourceFile().fileName !== context.sourceFile.fileName) {
+    return {
+      currentType,
+      target: state.target,
+      targetMember: state.targetMember,
+      domainClass: state.domainClass,
+      isMethodOrAccessor: state.isMethodOrAccessor,
+    }
+  }
+
+  const isInheritanceChain =
+    declaringClass !== undefined &&
+    isInheritanceChainForTarget(context, declaringClass, state.target)
+
+  if (isInheritanceChain) {
+    return {
+      currentType,
+      target: state.target,
+      targetMember: segment,
+      domainClass: state.domainClass,
+      isMethodOrAccessor,
+    }
+  }
+
+  const className = declaringClass?.name?.text
+  if (
+    className === undefined ||
+    (state.domainClass !== undefined && className !== viewModelName) ||
+    (state.domainClass === undefined && state.isMethodOrAccessor)
+  ) {
+    return {
+      currentType,
+      target: state.target,
+      targetMember: state.targetMember,
+      domainClass: state.domainClass,
+      isMethodOrAccessor: state.isMethodOrAccessor,
+    }
+  }
+
+  return {
+    currentType,
+    target: className,
+    targetMember: segment,
+    domainClass: state.domainClass ?? (className === viewModelName ? undefined : className),
+    isMethodOrAccessor,
+  }
 }
 
 function resolveBindingTarget(
@@ -203,46 +259,13 @@ function resolveBindingTarget(
     target: viewModelName,
     targetMember: segments[0],
     domainClass: undefined,
+    isMethodOrAccessor: false,
   }
 
-  const resolved = segments.reduce((state, segment) => {
-    const symbol = context.checker.getPropertyOfType(state.currentType, segment)
-    if (symbol === undefined) return state
-    const currentType = context.checker.getTypeOfSymbol(symbol)
-
-    const declaringClass = getDeclaringClass(symbol)
-    if (declaringClass?.getSourceFile().fileName !== context.sourceFile.fileName) {
-      return withCurrentType(state, currentType)
-    }
-
-    const isInheritanceChain =
-      declaringClass !== undefined &&
-      isInheritanceChainForTarget(context, declaringClass, state.target)
-
-    if (isInheritanceChain) {
-      return {
-        currentType,
-        target: state.target,
-        targetMember: segment,
-        domainClass: state.domainClass,
-      }
-    }
-
-    const className = declaringClass.name?.text
-    if (
-      className === undefined ||
-      (state.domainClass !== undefined && className !== viewModelName)
-    ) {
-      return withCurrentType(state, currentType)
-    }
-
-    return {
-      currentType,
-      target: className,
-      targetMember: segment,
-      domainClass: state.domainClass ?? (className === viewModelName ? undefined : className),
-    }
-  }, initialTarget)
+  const resolved = segments.reduce(
+    (state, segment) => resolveBindingSegment(state, segment, context, viewModelName),
+    initialTarget,
+  )
 
   return { target: resolved.target, targetMember: resolved.targetMember }
 }
