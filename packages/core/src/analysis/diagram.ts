@@ -1,3 +1,4 @@
+import * as path from 'node:path'
 import * as ts from 'typescript'
 import { LINK_PREFIX, PROP_PREFIX } from '../commons/dom'
 import { isBindingAttribute } from '../validation/bindingAttributeUtils'
@@ -52,6 +53,7 @@ function compareStrings(left: string, right: string): number {
 }
 
 function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
+  const normalizedTsPath = path.resolve(tsPath)
   const compilerOptions = resolveCompilerOptions(tsPath)
   const host = ts.createCompilerHost(compilerOptions)
   const originalGetSourceFile = host.getSourceFile.bind(host)
@@ -59,11 +61,13 @@ function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
   const originalReadFile = host.readFile.bind(host)
 
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) =>
-    fileName === tsPath
+    path.resolve(fileName) === normalizedTsPath
       ? ts.createSourceFile(fileName, tsSource, languageVersion, true)
       : originalGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
-  host.fileExists = (fileName) => fileName === tsPath || originalFileExists(fileName)
-  host.readFile = (fileName) => (fileName === tsPath ? tsSource : originalReadFile(fileName))
+  host.fileExists = (fileName) =>
+    path.resolve(fileName) === normalizedTsPath || originalFileExists(fileName)
+  host.readFile = (fileName) =>
+    path.resolve(fileName) === normalizedTsPath ? tsSource : originalReadFile(fileName)
 
   return ts.createProgram([tsPath], compilerOptions, host)
 }

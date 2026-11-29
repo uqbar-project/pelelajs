@@ -452,6 +452,28 @@ export class Base {
     ])
   })
 
+  it('uses tsSource even when tsPath is relative', () => {
+    const template = '<pelela view-model="Base"><span bind-content="value"></span></pelela>'
+    const tsSource = 'export class Base { value: string = "from source" }'
+
+    expect(buildComponentDiagram(template, tsSource, './relative.ts')).toEqual({
+      viewModelName: 'Base',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'value',
+          attribute: 'bind-content',
+          path: 'value',
+          target: 'Base',
+          targetMember: 'value',
+          arrow: '-->',
+        },
+      ],
+      viewModelMembers: [{ name: 'value', kind: 'property', typeName: 'string' }],
+      domainClasses: [],
+    })
+  })
+
   it('produces the same diagram when bindings are reordered in the template', () => {
     const reorderedTemplate = `<pelela view-model="Base">
   <div if="hasKilometers"></div>
