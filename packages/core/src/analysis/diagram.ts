@@ -1,0 +1,341 @@
+import * as ts from 'typescript'
+import { LINK_PREFIX, PROP_PREFIX } from '../commons/dom'
+import { isBindingAttribute } from '../validation/bindingAttributeUtils'
+import {
+  collectViewModelPropertyTypes,
+  createViewModelProgramContextFromProgram,
+  resolveCompilerOptions,
+  type ViewModelProgramContext,
+} from './index'
+import { getViewModelName, scanTemplate, type TemplateTagInfo } from './scanTemplate'
+
+const VIRTUAL_TS_PATH = '/pelela-diagram-view-model.ts'
+const NULLISH_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void
+const CAPTION_TAGS = new Set(['button', 'span', 'a', 'option'])
+const CSS_BINDINGS = new Set(['bind-class', 'bind-style'])
+const EVENT_BINDINGS = new Set(['click', 'enter', 'for-each', 'index'])
+const UNAUTHORIZED_MEMBER_NAMES = new Set(['__proto__', 'constructor', 'prototype'])
+
+export type DiagramArrow = '-->' | '<-->' | '..>'
+export type DiagramMemberKind = 'property' | 'method'
+
+export interface DiagramBinding {
+  tag: string
+  caption: string
+  attribute: string
+  path: string
+  target: string
+  targetMember: string
+  arrow: DiagramArrow
+}
+
+export interface DiagramMember {
+  name: string
+  kind: DiagramMemberKind
+  typeName: string
+}
+
+export interface DiagramDomainClass {
+  name: string
+  members: DiagramMember[]
+}
+
+export interface ComponentDiagram {
+  viewModelName: string
+  bindings: DiagramBinding[]
+  viewModelMembers: DiagramMember[]
+  domainClasses: DiagramDomainClass[]
+}
+
+function compareStrings(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0
+}
+
+function createProgramForSource(tsSource: string): ts.Program {
+  const compilerOptions = resolveCompilerOptions(VIRTUAL_TS_PATH)
+  const host = ts.createCompilerHost(compilerOptions)
+  const originalGetSourceFile = host.getSourceFile.bind(host)
+  const originalFileExists = host.fileExists.bind(host)
+  const originalReadFile = host.readFile.bind(host)
+
+  host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) =>
+    fileName === VIRTUAL_TS_PATH
+      ? ts.createSourceFile(fileName, tsSource, languageVersion, true)
+      : originalGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
+  host.fileExists = (fileName) => fileName === VIRTUAL_TS_PATH || originalFileExists(fileName)
+  host.readFile = (fileName) =>
+    fileName === VIRTUAL_TS_PATH ? tsSource : originalReadFile(fileName)
+
+  return ts.createProgram([VIRTUAL_TS_PATH], compilerOptions, host)
+}
+
+function getNonNullableType(type: ts.Type): ts.Type {
+  if (!type.isUnion()) return type
+  const members = type.types.filter((member) => (member.flags & NULLISH_FLAGS) === 0)
+  return members.length === 1 ? members[0] : type
+}
+
+function describeType(type: ts.Type, checker: ts.TypeChecker): string {
+  return checker.typeToString(getNonNullableType(type))
+}
+
+function findClassType(
+  context: ViewModelProgramContext,
+  className: string,
+): ts.ClassDeclaration | undefined {
+  return context.sourceFile.statements.find(
+    (statement): statement is ts.ClassDeclaration =>
+      ts.isClassDeclaration(statement) && statement.name?.text === className,
+  )
+}
+
+function getDeclaringClass(symbol: ts.Symbol): ts.ClassDeclaration | undefined {
+  const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
+  if (declaration === undefined) return undefined
+  return ts.isClassDeclaration(declaration.parent) ? declaration.parent : undefined
+}
+
+function isAllowedMember(symbol: ts.Symbol): boolean {
+  if (UNAUTHORIZED_MEMBER_NAMES.has(symbol.getName())) return false
+  const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
+  if (declaration === undefined) return false
+  const restrictedFlags =
+    ts.ModifierFlags.Private | ts.ModifierFlags.Protected | ts.ModifierFlags.Static
+  return (ts.getCombinedModifierFlags(declaration) & restrictedFlags) === 0
+}
+
+function describeMethodSymbol(
+  context: ViewModelProgramContext,
+  symbol: ts.Symbol,
+): readonly [string, string] {
+  const methodType = context.checker.getTypeOfSymbol(symbol)
+  const signature = context.checker.getSignaturesOfType(methodType, ts.SignatureKind.Call)[0]
+  const returnType =
+    signature === undefined ? undefined : context.checker.getReturnTypeOfSignature(signature)
+  const typeName = returnType === undefined ? 'unknown' : describeType(returnType, context.checker)
+  return [symbol.getName(), typeName]
+}
+
+function collectMethodReturnTypes(
+  context: ViewModelProgramContext,
+  className: string,
+): Map<string, string> {
+  const classDeclaration = findClassType(context, className)
+  if (classDeclaration === undefined) return new Map()
+  const classType = context.checker.getTypeAtLocation(classDeclaration)
+
+  return new Map(
+    context.checker
+      .getPropertiesOfType(classType)
+      .filter((symbol) => isAllowedMember(symbol) && (symbol.flags & ts.SymbolFlags.Method) !== 0)
+      .map((symbol) => describeMethodSymbol(context, symbol)),
+  )
+}
+
+interface BindingTarget {
+  target: string
+  targetMember: string
+}
+
+interface BindingResolution extends BindingTarget {
+  currentType: ts.Type
+  domainClass: string | undefined
+}
+
+function withCurrentType(state: BindingResolution, currentType: ts.Type): BindingResolution {
+  return {
+    currentType,
+    target: state.target,
+    targetMember: state.targetMember,
+    domainClass: state.domainClass,
+  }
+}
+
+function resolveBindingTarget(
+  context: ViewModelProgramContext,
+  viewModelName: string,
+  path: string,
+): BindingTarget {
+  const segments = path.split('.').filter((segment) => segment.length > 0)
+  const classDeclaration = findClassType(context, viewModelName)
+  if (classDeclaration === undefined || segments.length === 0) {
+    return { target: viewModelName, targetMember: path }
+  }
+
+  const initialTarget: BindingResolution = {
+    currentType: context.checker.getTypeAtLocation(classDeclaration),
+    target: viewModelName,
+    targetMember: segments[0],
+    domainClass: undefined,
+  }
+
+  const resolved = segments.reduce((state, segment) => {
+    const symbol = context.checker.getPropertyOfType(state.currentType, segment)
+    if (symbol === undefined) return state
+    const currentType = context.checker.getTypeOfSymbol(symbol)
+
+    const declaringClass = getDeclaringClass(symbol)
+    if (declaringClass?.getSourceFile().fileName !== VIRTUAL_TS_PATH) {
+      return withCurrentType(state, currentType)
+    }
+    const className = declaringClass.name?.text
+    if (
+      className === undefined ||
+      (state.domainClass !== undefined && className !== viewModelName)
+    ) {
+      return withCurrentType(state, currentType)
+    }
+
+    return {
+      currentType,
+      target: className,
+      targetMember: segment,
+      domainClass: state.domainClass ?? (className === viewModelName ? undefined : className),
+    }
+  }, initialTarget)
+
+  return { target: resolved.target, targetMember: resolved.targetMember }
+}
+
+function getBindingArrow(attribute: string, targetsDomainClass: boolean): DiagramArrow {
+  if (attribute === 'bind-value' || attribute.startsWith(LINK_PREFIX)) return '<-->'
+  if (EVENT_BINDINGS.has(attribute) || attribute.startsWith(PROP_PREFIX)) return '-->'
+  return targetsDomainClass ? '..>' : '-->'
+}
+
+function getTagEnd(source: string, tag: TemplateTagInfo): number {
+  const lastAttributeEnd = tag.attributes.reduce(
+    (end, attribute) => Math.max(end, attribute.valueEnd ?? attribute.nameEnd),
+    0,
+  )
+  return source.indexOf('>', lastAttributeEnd)
+}
+
+function getCaption(source: string, tag: TemplateTagInfo, path: string): string {
+  if (tag.tagName === 'img') {
+    return tag.attributes.find((attribute) => attribute.name === 'bind-alt')?.value ?? path
+  }
+  if (!CAPTION_TAGS.has(tag.tagName)) return path
+
+  const tagEnd = getTagEnd(source, tag)
+  if (tagEnd < 0) return path
+  const closingStart = source.indexOf(`</${tag.tagName}>`, tagEnd + 1)
+  if (closingStart < 0) return path
+
+  const ownText = source
+    .slice(tagEnd + 1, closingStart)
+    .replace(/<[^>]*>/g, '')
+    .trim()
+  return ownText || path
+}
+
+function collectBindings(
+  source: string,
+  tags: TemplateTagInfo[],
+  context: ViewModelProgramContext,
+  viewModelName: string,
+): DiagramBinding[] {
+  return tags
+    .flatMap((tag) =>
+      tag.attributes
+        .filter(
+          (attribute) =>
+            isBindingAttribute(attribute.name) &&
+            !CSS_BINDINGS.has(attribute.name) &&
+            attribute.value.length > 0,
+        )
+        .map((attribute) => {
+          const { target, targetMember } = resolveBindingTarget(
+            context,
+            viewModelName,
+            attribute.value,
+          )
+          return {
+            tag: tag.tagName,
+            caption: attribute.name === 'if' ? '' : getCaption(source, tag, attribute.value),
+            attribute: attribute.name,
+            path: attribute.value,
+            target,
+            targetMember,
+            arrow: getBindingArrow(attribute.name, target !== viewModelName),
+          }
+        }),
+    )
+    .sort(
+      (left, right) =>
+        compareStrings(left.attribute, right.attribute) || compareStrings(left.path, right.path),
+    )
+}
+
+function collectMembers(
+  context: ViewModelProgramContext,
+  className: string,
+  viewModelName: string,
+  bindings: DiagramBinding[],
+): DiagramMember[] {
+  const propertyTypes = collectViewModelPropertyTypes(context, className)
+  const methodReturnTypes = collectMethodReturnTypes(context, className)
+  const boundNames = bindings
+    .flatMap((binding) => {
+      if (binding.target === className) return [binding.targetMember]
+      return className === viewModelName ? [binding.path.split('.')[0]] : []
+    })
+    .filter((name, index, names) => names.indexOf(name) === index)
+
+  return boundNames
+    .flatMap((name): DiagramMember[] => {
+      const propertyType = propertyTypes.get(name)
+      if (propertyType !== undefined) {
+        return [
+          {
+            name,
+            kind: 'property',
+            typeName: describeType(propertyType, context.checker),
+          },
+        ]
+      }
+      const returnType = methodReturnTypes.get(name)
+      return returnType === undefined ? [] : [{ name, kind: 'method', typeName: returnType }]
+    })
+    .sort(
+      (left, right) =>
+        (left.kind === right.kind ? 0 : left.kind === 'property' ? -1 : 1) ||
+        compareStrings(left.name, right.name),
+    )
+}
+
+/**
+ * Builds a renderer-independent model of the bindings between a template and
+ * its view model. Type information always stays in the model so every renderer
+ * can decide whether to show it.
+ */
+export function buildComponentDiagram(templateSource: string, tsSource: string): ComponentDiagram {
+  const tags = scanTemplate(templateSource)
+  const viewModelName = getViewModelName(tags)
+  if (viewModelName === undefined) {
+    throw new Error('Pelela template has no root tag with a view-model attribute')
+  }
+
+  const context = createViewModelProgramContextFromProgram(
+    createProgramForSource(tsSource),
+    VIRTUAL_TS_PATH,
+  )
+  const bindings = collectBindings(templateSource, tags, context, viewModelName)
+  const domainClassNames = Array.from(
+    new Set(
+      bindings
+        .filter((binding) => binding.target !== viewModelName)
+        .map((binding) => binding.target),
+    ),
+  ).sort(compareStrings)
+
+  return {
+    viewModelName,
+    bindings,
+    viewModelMembers: collectMembers(context, viewModelName, viewModelName, bindings),
+    domainClasses: domainClassNames.map((name) => ({
+      name,
+      members: collectMembers(context, name, viewModelName, bindings),
+    })),
+  }
+}
