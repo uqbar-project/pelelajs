@@ -128,7 +128,7 @@ export const EXPECTED_CART_MARKDOWN_WITH_TYPES = [
   '',
   '  class Cart {',
   '    <<ViewModel>>',
-  '    +products : Product[]',
+  '    +products : "Product[]"',
   '    +selected : Product',
   '    +select() void',
   '  }',

@@ -10,11 +10,15 @@ function renderBinding(binding: DiagramBinding): string {
   return `    ${[binding.tag, ...caption, binding.attribute, binding.path].join(' ')}`
 }
 
+function serializeMermaidType(typeName: string): string {
+  return /[[\]{}<>|]/.test(typeName) ? `"${typeName}"` : typeName
+}
+
 function renderMember(member: DiagramMember, includeTypes: boolean): string {
   const declaration = member.kind === 'method' ? `+${member.name}()` : `+${member.name}`
   if (!includeTypes) return `    ${declaration}`
   const separator = member.kind === 'method' ? ' ' : ' : '
-  return `    ${declaration}${separator}${member.typeName}`
+  return `    ${declaration}${separator}${serializeMermaidType(member.typeName)}`
 }
 
 function renderClassBlock(name: string, stereotype: string, members: string[]): string {

@@ -60,6 +60,18 @@ describe('mermaid renderer', () => {
     )
   })
 
+  it('serializes structural member types', () => {
+    const template = `<pelela view-model="Base">
+  <span bind-content="items"></span>
+</pelela>`
+    const tsSource = `export class Item { name: string = '' }
+
+export class Base { items: Item[] = [] }`
+    const diagram = buildComponentDiagram(template, tsSource)
+
+    expect(renderer.render(diagram, { includeTypes: true })).toContain('+items : "Item[]"')
+  })
+
   it('does not render CSS bindings', () => {
     const template = `<pelela view-model="Base">
   <div bind-class="kilometersClass" bind-style="style"></div>
