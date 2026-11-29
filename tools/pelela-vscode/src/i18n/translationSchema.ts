@@ -113,6 +113,7 @@ type CommandMessages = {
     cliFailedWithoutOutput: string
     emptyName: string
     componentNamePascalCase: string
+    saveFailed: string
   }
 }
 

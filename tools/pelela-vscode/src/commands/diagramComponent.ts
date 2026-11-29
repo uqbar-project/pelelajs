@@ -19,6 +19,12 @@ export async function diagramComponent(runCli: CliRunner, uri?: vscode.Uri): Pro
     return
   }
 
+  const wasSaved = await vscode.workspace.saveAll(false)
+  if (!wasSaved) {
+    await vscode.window.showErrorMessage(t('commands.error.saveFailed'))
+    return
+  }
+
   const result = await runCliWithFeedback({
     runCli,
     command: 'diagram',

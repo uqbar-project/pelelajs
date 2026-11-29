@@ -142,6 +142,7 @@ const commands = {
     cliFailedWithoutOutput: 'El CLI de Pelela falló sin mostrar detalles.',
     emptyName: 'El nombre no puede estar vacío.',
     componentNamePascalCase: 'El nombre del componente debe ser PascalCase (ej.: MiComponente).',
+    saveFailed: 'No se pudieron guardar los cambios pendientes.',
   },
 } as const satisfies TranslationSchema['commands']
 

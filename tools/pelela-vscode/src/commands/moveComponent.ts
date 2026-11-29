@@ -22,6 +22,7 @@ export async function moveComponent(runCli: CliRunner, uri?: vscode.Uri): Promis
 
   const wasSaved = await vscode.workspace.saveAll(false)
   if (!wasSaved) {
+    await vscode.window.showErrorMessage(t('commands.error.saveFailed'))
     return
   }
 
