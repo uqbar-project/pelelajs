@@ -1,5 +1,39 @@
 # CHANGELOG
 
+## npm-v2.0.0 - 2026-11-30
+
+### 🚀 Release Summary — Pelela
+
+- ✨ Features
+ - 🍞 Toast service for user notifications (#218).
+ - 🐞 Integrated debugging support in the extension (#217).
+ - 🧭 Routing: currentPath and currentRoute methods (#209) plus view model fixes under routing (#207).
+ - 🔁 For-each: iteration variable autocomplete (#164), method and scope support (#203), method calls and additional fixes (#206).
+ - 🧠 Typechecker and const-*: valid and invalid union validation, setters, aliases, uninitialized variables, kind-based suggestions (excluding lists/sets), and clearer error messages.
+ - ⚡ Reactive runtime: properties as methods, raw values in proxies, increment support, getter event handlers, functions returning functions, prop- vs link- propagation, and independent raw values per view model.
+ - 🖼️ SVG tag support (#205) and textarea no longer suggesting bind-content (#202).
+ - 📄 Every .pelela now gets its own .ts file (#204), configuration and typecheck for new projects (#219, #220), and a Code of Conduct / Contributing page (#223).
+- 🐛 Fixes
+ - 🧩 Expressions and bindings: parentheses, arrow functions, nested parentheses and functions; fixes for #168, #172, #196, #156, and #174/#175 (bindings with parentheses and functions).
+ - 🔍 Analysis: analysis timeout, case-sensitive messages, unnamed view model suggestions, and hardened editor diagnostics for unreadable view models.
+ - 🎯 The view-model attribute now points to the correct .ts file.
+ - 🧾 Documented .pelela / .ts contract and view model naming.
+ - 🎨 font-style quote handling.
+ - 🧹 CodeRabbit and Nico Viotti review fixes, grouped together.
+- 📝 Docs and CLI
+ - 🛠️ CLI enhancements (#211).
+ - 📦 Extracted shared functions into a common package (#216).
+ - 📁 Kebab case for example files.
+- ⚙️ Infra and CI
+ - 🔐 Node.js updated due to security vulnerabilities (#213).
+ - 📌 TypeScript declared as an explicit runtime dependency (#210).
+ - 🧹 Biome 2.5.5 with pinned version, English code migration, and local exclusion of floating/misused promise checks.
+ - 📊 Coverage added.
+ - 🏎️ #74 performance work consolidated: Playwright + CDP harness, inline limits, bench suite dropped, reflected in CI/package.json, and partial revert of earlier work.
+- 🧪 Tests and performance
+ - ✅ New tests for cross-file inheritance, hot reload, checker, type integration, and coverage.
+ - ⏱️ Test runtime improvements in two passes plus typecheck program caching.
+
 ## npm-v1.2.2 - 2026-09-11
 - 🐛 Fix dynamic import issue
 
