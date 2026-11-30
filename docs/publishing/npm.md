@@ -90,7 +90,7 @@ The release script will:
 
 3. **Updates CHANGELOG**: Generates a summary from recent commits and opens an editor for manual refinement.
 
-4. **Syncs Versions**: Updates `package.json` in `packages/core`, `packages/vite-plugin-pelelajs`, and `tools/pelela-cli`.
+4. **Syncs Versions**: Updates `package.json` in `packages/core` and `packages/vite-plugin-pelelajs`.
 
 5. **Build**: Compiles all packages.
 
@@ -98,7 +98,41 @@ The release script will:
 
 7. **Git Operations**: Creates a release commit, a git tag (e.g., `npm-v0.5.4`), and pushes to `main` with tags.
 
+> **Do not publish `vite-plugin-pelelajs` with `npm publish` directly.**
+> Its `pelelajs` dependency uses the pnpm `workspace:*` protocol. Only
+> `pnpm publish` rewrites that protocol to the real version; npm publishes it
+> verbatim and the resulting package cannot be installed. The release script
+> `scripts/publish-vite-plugin.ts` runs `pnpm publish` for this reason.
+
 ---
+
+### Troubleshooting: the publish fails with `EOTP`
+
+`release-it` runs the publish hooks non-interactively. If your npm account uses
+web-based 2FA and the hook cannot complete the authentication, the release
+fails **after** the commit and tag were created, but **before** anything is
+published.
+
+1. Do not run `pnpm run release:npm` again: it bumps the version again.
+2. Publish the packages that are still missing:
+
+   ```bash
+   npm publish ./packages/core --access public
+   tsx scripts/publish-vite-plugin.ts
+   ```
+
+3. Verify the published manifests:
+
+   ```bash
+   npm view pelelajs@<version> bin.pelela
+   npm view vite-plugin-pelelajs@<version> dependencies.pelelajs
+   ```
+
+   The first command must print `dist/cli.cjs`; the second, a concrete version
+   (never `workspace:*`).
+
+To avoid this in the future, publish from the GitHub Actions workflow (OIDC) or
+configure an npm automation token in `~/.npmrc`.
 
 ## Installation for Users
 

@@ -2,6 +2,7 @@ packages:
   - "packages/*"
   - "examples/*"
   - "tools/*"
+autoInstallPeers: true
 allowBuilds:
   '@vscode/vsce-sign': true
   esbuild: true

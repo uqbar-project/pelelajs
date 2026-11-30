@@ -2,7 +2,7 @@
 
 ## npm-v2.0.1 - 2026-11-30
 
-- 🐛 Fix vite-plugin-pelela release 
+- 🐛 Fix the npm release: publish `vite-plugin-pelelajs` with pnpm so `workspace:*` is rewritten, and declare CLI `bin` paths in the format npm 11 accepts.
 
 ## npm-v2.0.0 - 2026-11-30
 

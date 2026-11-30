@@ -7,7 +7,7 @@
   "type": "module",
   "description": "CLI tool to bootstrap new PelelaJS projects",
   "bin": {
-    "pelela": "./dist/index.js"
+    "pelela": "dist/index.js"
   },
   "main": "dist/index.js",
   "files": [

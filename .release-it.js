@@ -32,8 +32,7 @@ module.exports = {
     ],
     'after:release': [
       'npm publish ./packages/core --access public',
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: release-it placeholder
-      'tsx scripts/publish-vite-plugin.ts ${version}',
+      'tsx scripts/publish-vite-plugin.ts',
     ],
   },
 }

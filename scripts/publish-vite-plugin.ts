@@ -1,51 +1,24 @@
 import { execSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 
-export function publishVitePlugin(
-  version: string,
-  packageJsonPath = 'packages/vite-plugin-pelelajs/package.json',
-): void {
-  const packageDir = dirname(packageJsonPath)
-  const originalContent = readFileSync(packageJsonPath, 'utf-8')
-  const packageJson = JSON.parse(originalContent)
-  const workspaceDependencyNames = Object.entries(packageJson.dependencies ?? {})
-    .filter(([, dependencySpec]) => dependencySpec === 'workspace:*')
-    .map(([dependencyName]) => dependencyName)
-  const hasWorkspaceDependencies = workspaceDependencyNames.length > 0
+const PUBLISH_COMMAND = 'pnpm --filter vite-plugin-pelelajs publish --access public --no-git-checks'
 
-  if (hasWorkspaceDependencies) {
-    for (const dependencyName of workspaceDependencyNames) {
-      packageJson.dependencies[dependencyName] = version
-    }
-    writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`)
-  }
-
-  try {
-    execSync(`npm publish ./${packageDir} --access public`, {
-      stdio: 'inherit',
-      encoding: 'utf-8',
-    })
-  } finally {
-    if (hasWorkspaceDependencies) {
-      for (const dependencyName of workspaceDependencyNames) {
-        packageJson.dependencies[dependencyName] = 'workspace:*'
-      }
-      writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`)
-    }
-  }
+/**
+ * Publishes the Vite plugin with pnpm.
+ *
+ * pnpm rewrites the `workspace:*` dependency on `pelelajs` to the version being
+ * released. npm does not understand the workspace protocol and would publish
+ * `"pelelajs": "workspace:*"`, which makes the package impossible to install.
+ */
+export function publishVitePlugin(): void {
+  execSync(PUBLISH_COMMAND, {
+    stdio: 'inherit',
+    encoding: 'utf-8',
+  })
 }
 
 if (
   import.meta.url === `file://${process.argv[1]}` ||
   process.argv[1]?.endsWith('publish-vite-plugin.ts')
 ) {
-  const version = process.argv[2]
-
-  if (!version) {
-    console.error('Usage: tsx scripts/publish-vite-plugin.ts <version>')
-    process.exit(1)
-  }
-
-  publishVitePlugin(version)
+  publishVitePlugin()
 }
