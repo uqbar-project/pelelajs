@@ -512,6 +512,29 @@ export class Cart { selected: Product | undefined = undefined }`,
     )
   })
 
+  it('keeps a getter as the direct target when navigation returns to its declaring class', () => {
+    const template = '<pelela view-model="Base"><span bind-content="selected.name"></span></pelela>'
+    const tsSource = `export class Base {
+  name: string = ''
+
+  get selected(): Base {
+    return this
+  }
+}`
+
+    expect(buildComponentDiagram(template, tsSource).bindings).toEqual([
+      {
+        tag: 'span',
+        caption: 'selected.name',
+        attribute: 'bind-content',
+        path: 'selected.name',
+        target: 'Base',
+        targetMember: 'selected',
+        arrow: '-->',
+      },
+    ])
+  })
+
   it('produces the same diagram when bindings are reordered in the template', () => {
     const reorderedTemplate = `<pelela view-model="Base">
   <div if="hasKilometers"></div>

@@ -214,6 +214,15 @@ function resolveBindingSegment(
     isInheritanceChainForTarget(context, declaringClass, state.target)
 
   if (isInheritanceChain) {
+    if (state.domainClass === undefined && state.isMethodOrAccessor) {
+      return {
+        currentType,
+        target: state.target,
+        targetMember: state.targetMember,
+        domainClass: state.domainClass,
+        isMethodOrAccessor: state.isMethodOrAccessor,
+      }
+    }
     return {
       currentType,
       target: state.target,
