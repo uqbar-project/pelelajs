@@ -52,7 +52,13 @@ function compareStrings(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0
 }
 
+const programsBySource = new Map<string, ts.Program>()
+
 function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
+  const cacheKey = JSON.stringify([nodePath.resolve(tsPath), tsSource])
+  const cachedProgram = programsBySource.get(cacheKey)
+  if (cachedProgram !== undefined) return cachedProgram
+
   const normalizedTsPath = nodePath.resolve(tsPath)
   const compilerOptions = resolveCompilerOptions(tsPath)
   const host = ts.createCompilerHost(compilerOptions)
@@ -69,7 +75,9 @@ function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
   host.readFile = (fileName) =>
     nodePath.resolve(fileName) === normalizedTsPath ? tsSource : originalReadFile(fileName)
 
-  return ts.createProgram([tsPath], compilerOptions, host)
+  const program = ts.createProgram([tsPath], compilerOptions, host)
+  programsBySource.set(cacheKey, program)
+  return program
 }
 
 function getNonNullableType(type: ts.Type): ts.Type {
