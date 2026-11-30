@@ -302,8 +302,11 @@ function findMatchingClosingTag(source: string, tagName: string, fromIndex: numb
   const closeTag = `</${tagName}>`
   let depth = 1
   let searchIndex = fromIndex
+  let iterations = 0
+  const maxIterations = source.length + 1
 
-  while (searchIndex < source.length) {
+  while (searchIndex < source.length && iterations < maxIterations) {
+    iterations += 1
     const nextOpen = source.indexOf(openTag, searchIndex)
     const nextClose = source.indexOf(closeTag, searchIndex)
 
