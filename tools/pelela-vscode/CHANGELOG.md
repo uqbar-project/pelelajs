@@ -1,6 +1,9 @@
 # CHANGELOG - Pelela VSCode Extension
 
-## Unreleased
+## vscode-v2.0.0 - 2026-11-30
+
+- 🍞 Toast service for user notifications (#218)
+- 📦 Extracted shared functions into a common package (#216)
 - ⌨️ Rename, move, create components and add testing from the editor
 
 ## vscode-v1.2.1 - 2026-09-11
