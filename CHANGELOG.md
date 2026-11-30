@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## npm-v2.0.1 - 2026-11-30
+
+- 🐛 Fix vite-plugin-pelela release 
+
 ## npm-v2.0.0 - 2026-11-30
 
 ### 🚀 Release Summary — Pelela
