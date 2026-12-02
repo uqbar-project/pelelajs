@@ -5,6 +5,7 @@
 - 🍞 Toast service for user notifications (#218)
 - 📦 Extracted shared functions into a common package (#216)
 - ⌨️ Rename, move, create components and add testing from the editor
+- 🧬 Generate a Mermaid diagram from a `.pelela` template or its view model
 
 ## vscode-v1.2.1 - 2026-09-11
 - 🪲 Fix view model analysis dependency

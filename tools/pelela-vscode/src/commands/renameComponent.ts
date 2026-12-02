@@ -23,6 +23,7 @@ export async function renameComponent(runCli: CliRunner, uri?: vscode.Uri): Prom
 
   const wasSaved = await vscode.workspace.saveAll(false)
   if (!wasSaved) {
+    await vscode.window.showErrorMessage(t('commands.error.saveFailed'))
     return
   }
 

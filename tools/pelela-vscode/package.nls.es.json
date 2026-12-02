@@ -1,6 +1,7 @@
 {
   "renameComponent": "✏️ Pelela: Renombrar componente",
   "moveComponent": "📦 Pelela: Mover componente",
+  "diagramComponent": "🧬 Pelela: Generar diagrama",
   "newComponent": "➕ Pelela: Agregar nuevo componente",
   "addTesting": "🧪 Pelela: Agregar testing",
   "cliPathDescription": "Ruta al entrypoint del CLI de Pelela. Dejala vacía para usar el CLI instalado en el proyecto.",

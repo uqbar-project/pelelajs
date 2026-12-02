@@ -78,5 +78,14 @@ describe('CLI structure', () => {
       expect(result.stdout).toContain('move [options]')
       expect(result.stderr).toBe('')
     })
+
+    it('shows the diagram command in the CLI help', async () => {
+      const result = await runCli(['diagram', '--help'])
+
+      expect(result.stdout).toContain('diagram [options] <path/componentName>')
+      expect(result.stdout).toContain('-o, --output <file>')
+      expect(result.stdout).toContain('--types')
+      expect(result.stderr).toBe('')
+    })
   })
 })

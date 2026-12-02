@@ -89,6 +89,9 @@ type CommandMessages = {
     hint: string
     success: string
   }
+  diagram: {
+    success: string
+  }
   new: {
     title: string
     prompt: string
@@ -110,6 +113,7 @@ type CommandMessages = {
     cliFailedWithoutOutput: string
     emptyName: string
     componentNamePascalCase: string
+    saveFailed: string
   }
 }
 

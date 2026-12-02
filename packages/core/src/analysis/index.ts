@@ -4,6 +4,22 @@ import { ViewModelSourceNotFoundError } from '../errors/ViewModelSourceNotFoundE
 import type { ConstKind, ConstTypeInfo, ScalarKind } from '../types'
 
 export type { ConstKind, ConstTypeInfo, ScalarKind } from '../types'
+export {
+  buildComponentDiagram,
+  type ComponentDiagram,
+  type DiagramArrow,
+  type DiagramBinding,
+  type DiagramDomainClass,
+  type DiagramMember,
+  type DiagramMemberKind,
+} from './diagram'
+export {
+  getViewModelName,
+  scanTemplate,
+  type TemplateAttributeInfo,
+  type TemplateTagInfo,
+  type TemplateTagReference,
+} from './scanTemplate'
 
 export interface ViewModelModuleAnalysis {
   exportedNames: string[] | null

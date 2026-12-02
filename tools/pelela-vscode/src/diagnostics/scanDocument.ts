@@ -1,10 +1,11 @@
-import { isPelelaRootTag } from 'pelelajs/dom'
+import {
+  getViewModelName as getViewModelNameFromTemplate,
+  scanTemplate,
+  type TemplateAttributeInfo,
+} from 'pelelajs/analysis'
 import * as vscode from 'vscode'
 import { readFileContent } from '../utils/fileUtils'
 import type { AttrInfo, TagInfo } from './types'
-
-const TAG_PATTERN = /<(\w[\w-]*)((?:\s+(?:[^>"']|"[^"]*"|'[^']*')*?)?)\s*\/?>/g
-const ATTR_PATTERN = /([\w-]+)(?:\s*=\s*"([^"]*)"|\s*=\s*'([^']*)')?/g
 
 function offsetToPosition(offset: number, lineStarts: number[]): vscode.Position {
   const line = lineStarts.findIndex((_start, i) => offset < (lineStarts[i + 1] ?? Infinity))
@@ -22,46 +23,22 @@ function buildLineStartOffsets(fullText: string): number[] {
   )
 }
 
-function collectAttributes(
-  attributeString: string,
-  attributeStringStart: number,
-  lineStarts: number[]
-): AttrInfo[] {
-  return Array.from(attributeString.matchAll(ATTR_PATTERN)).map((match) => {
-    const [fullMatch, name, doubleQuotedValue, singleQuotedValue] = match
-    const value = doubleQuotedValue ?? singleQuotedValue ?? ''
-    const hasValue = doubleQuotedValue !== undefined || singleQuotedValue !== undefined
-
-    const attrStart = attributeStringStart + (match.index ?? 0)
-    const matchEnd = attrStart + fullMatch.length - 1
-    const nameEnd = attrStart + name.length
-
-    const valueRange = hasValue
-      ? new vscode.Range(
-          offsetToPosition(matchEnd - value.length, lineStarts),
-          offsetToPosition(matchEnd, lineStarts)
-        )
-      : null
-
-    return {
-      name,
-      value,
-      nameRange: new vscode.Range(
-        offsetToPosition(attrStart, lineStarts),
-        offsetToPosition(nameEnd, lineStarts)
-      ),
-      valueRange,
-    }
-  })
-}
-
-const COMMENT_PATTERN = /<!--[\s\S]*?-->/g
-
-function isInsideComment(
-  offset: number,
-  commentRanges: Array<{ start: number; end: number }>
-): boolean {
-  return commentRanges.some((range) => offset >= range.start && offset < range.end)
+function toAttrInfo(attribute: TemplateAttributeInfo, lineStarts: number[]): AttrInfo {
+  return {
+    name: attribute.name,
+    value: attribute.value,
+    nameRange: new vscode.Range(
+      offsetToPosition(attribute.nameStart, lineStarts),
+      offsetToPosition(attribute.nameEnd, lineStarts)
+    ),
+    valueRange:
+      attribute.valueStart === null || attribute.valueEnd === null
+        ? null
+        : new vscode.Range(
+            offsetToPosition(attribute.valueStart, lineStarts),
+            offsetToPosition(attribute.valueEnd, lineStarts)
+          ),
+  }
 }
 
 export function scanDocument(document: vscode.TextDocument): TagInfo[] {
@@ -72,30 +49,15 @@ export function scanDocument(document: vscode.TextDocument): TagInfo[] {
 
   const lineStarts = buildLineStartOffsets(fullText)
 
-  const commentRanges = Array.from(fullText.matchAll(COMMENT_PATTERN)).map((match) => {
-    const matchStart = match.index ?? 0
-    return { start: matchStart, end: matchStart + match[0].length }
-  })
-
-  return Array.from(fullText.matchAll(TAG_PATTERN)).reduce((tags, match) => {
-    const tagStart = match.index ?? 0
-    if (isInsideComment(tagStart, commentRanges)) return tags
-    const tagName = match[1]
-    const attributeString = match[2] ?? ''
-    tags.push({
-      tagName,
-      lineIndex: offsetToPosition(tagStart, lineStarts).line,
-      attributes: collectAttributes(attributeString, tagStart + 1 + tagName.length, lineStarts),
-    })
-    return tags
-  }, [] as TagInfo[])
+  return scanTemplate(fullText).map((tag) => ({
+    tagName: tag.tagName,
+    lineIndex: tag.lineIndex,
+    attributes: tag.attributes.map((attribute) => toAttrInfo(attribute, lineStarts)),
+  }))
 }
 
 export function getViewModelName(tags: TagInfo[]): string | undefined {
-  const rootTag = tags.find((tag) => isPelelaRootTag(tag.tagName))
-  if (!rootTag) return undefined
-  const viewModelAttribute = rootTag.attributes.find((attribute) => attribute.name === 'view-model')
-  return viewModelAttribute?.value
+  return getViewModelNameFromTemplate(tags)
 }
 
 export function scanFile(filePath: string): TagInfo[] {

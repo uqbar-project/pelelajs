@@ -8,7 +8,7 @@ VS Code extension for the Pelela language.
 pelela-vscode/
 ├── src/
 │   ├── extension.ts           # Main entry point
-│   ├── commands/              # Rename, move, new component and add testing
+│   ├── commands/              # Rename, move, diagram, new component and add testing
 │   ├── parsers/               # Parsing logic (.pelela and .ts)
 │   ├── providers/             # VSCode LSP providers
 │   └── utils/                 # Parsing and file utilities
@@ -38,7 +38,7 @@ pelela-vscode/
 
 ## Technical Features
 
-- ✅ **CLI commands**: Rename, move, create components and add testing from the editor
+- ✅ **CLI commands**: Rename, move, diagram, create components and add testing from the editor
 - ✅ **TypeScript**: Modern DX with static typing
 - ✅ **tsx**: Script execution and unit testing
 - ✅ **tsup**: Optimized CommonJS bundling (required by VSCode)
@@ -50,10 +50,11 @@ pelela-vscode/
 | --- | --- | --- |
 | `Pelela: Rename component` | `.pelela` or `src/**/*.ts` context menu, command palette | `pelela rename <component> <newName>` |
 | `Pelela: Move component` | `.pelela` or `src/**/*.ts` context menu, command palette | `pelela move <component> <destination>` |
+| `🧬 Pelela: Generate diagram` | `.pelela` or `src/**/*.ts` context menu and editor context menu | `pelela diagram <component>` |
 | `➕ Pelela: Add new component` | Folder context menu, command palette | `pelela new <folder/name>` |
 | `Pelela: Add testing` | Project root context menu, command palette | `pelela add testing` |
 
-The commands run the CLI installed in the project (`node_modules/pelelajs`) with `node`, without a shell, so they behave the same on Windows. A `.ts` file is treated as a component only when its sibling `.pelela` template exists.
+The commands run the CLI installed in the project (`node_modules/pelelajs`) with `node`, without a shell, so they behave the same on Windows. A `.ts` file is treated as a component only when its sibling `.pelela` template exists. The diagram command opens the generated `.md` in the editor after the CLI succeeds.
 
 Settings:
 
