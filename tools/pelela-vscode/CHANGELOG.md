@@ -1,5 +1,9 @@
 # CHANGELOG - Pelela VSCode Extension
 
+## vscode-v2.1.0 - 2026-12-02
+
+- 🧩 Feat #126 binding diagram option menu (#229)
+
 ## vscode-v2.0.0 - 2026-11-30
 
 - 🍞 Toast service for user notifications (#218)
