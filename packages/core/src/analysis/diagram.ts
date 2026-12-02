@@ -11,7 +11,6 @@ import {
 import { getViewModelName, scanTemplate, type TemplateTagInfo } from './scanTemplate'
 
 const VIRTUAL_TS_PATH = '/pelela-diagram-view-model.ts'
-const NULLISH_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void
 const CAPTION_TAGS = new Set(['button', 'span', 'a', 'option'])
 const CSS_BINDINGS = new Set(['bind-class', 'bind-style'])
 const EVENT_BINDINGS = new Set(['click', 'enter', 'for-each', 'index'])
@@ -80,14 +79,12 @@ function createProgramForSource(tsSource: string, tsPath: string): ts.Program {
   return program
 }
 
-function getNonNullableType(type: ts.Type): ts.Type {
-  if (!type.isUnion()) return type
-  const members = type.types.filter((member) => (member.flags & NULLISH_FLAGS) === 0)
-  return members.length === 1 ? members[0] : type
+function getNonNullableType(type: ts.Type, checker: ts.TypeChecker): ts.Type {
+  return checker.getNonNullableType(type)
 }
 
 function describeType(type: ts.Type, checker: ts.TypeChecker): string {
-  return checker.typeToString(getNonNullableType(type))
+  return checker.typeToString(getNonNullableType(type, checker))
 }
 
 function findClassType(
@@ -197,7 +194,10 @@ function resolveBindingSegment(
   context: ViewModelProgramContext,
   viewModelName: string,
 ): BindingResolution {
-  const symbol = context.checker.getPropertyOfType(getNonNullableType(state.currentType), segment)
+  const symbol = context.checker.getPropertyOfType(
+    getNonNullableType(state.currentType, context.checker),
+    segment,
+  )
   if (symbol === undefined) return state
   const currentType = context.checker.getTypeOfSymbol(symbol)
 

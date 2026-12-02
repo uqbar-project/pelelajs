@@ -547,4 +547,54 @@ export class Cart { selected: Product | undefined = undefined }`,
       buildComponentDiagram(BASE_TEMPLATE, BASE_TS),
     )
   })
+
+  it('describes a nullable union property without nullish members', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'pelela-diagram-'))
+    tempDirectories.push(directory)
+    writeFileSync(
+      join(directory, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          target: 'es2022',
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          strict: true,
+        },
+      }),
+    )
+    const tsPath = join(directory, 'cart.ts')
+    const template = `<pelela view-model="Cart">
+  <span bind-content="selected"></span>
+</pelela>`
+    const tsSource = `export class Product {
+  name: string = ''
+}
+
+export class Other {
+  name: string = ''
+}
+
+export class Cart {
+  selected: Product | Other | undefined = undefined
+}`
+
+    expect(buildComponentDiagram(template, tsSource, tsPath)).toEqual({
+      viewModelName: 'Cart',
+      bindings: [
+        {
+          tag: 'span',
+          caption: 'selected',
+          attribute: 'bind-content',
+          path: 'selected',
+          target: 'Cart',
+          targetMember: 'selected',
+          arrow: '-->',
+        },
+      ],
+      viewModelMembers: [
+        { name: 'selected', kind: 'property', typeName: 'Product | Other' },
+      ],
+      domainClasses: [],
+    })
+  })
 })
