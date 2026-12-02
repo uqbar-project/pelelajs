@@ -7,7 +7,7 @@ Herramienta de línea de comandos para trabajar con proyectos PelelaJS de forma 
 ### Instalación global (recomendada)
 
 ```bash
-pnpm add -g @pelelajs/cli
+pnpm add -g pelelajs
 ```
 
 Después de la instalación, el comando `pelela` estará disponible globalmente.

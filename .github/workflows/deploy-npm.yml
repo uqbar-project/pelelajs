@@ -50,8 +50,11 @@ jobs:
       - name: Update npm to latest
         run: npm install -g npm@latest
 
+      - name: Configure npm for OIDC publishing
+        run: npm config delete //registry.npmjs.org/:_authToken
+
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_IT_NOTES: ${{ github.event.inputs.changelog_notes }}
-        run: pnpm run release:npm -- ${{ github.event.inputs.version_type }}
+        run: pnpm run release:npm -- --ci ${{ github.event.inputs.version_type }}

@@ -1,7 +1,5 @@
 import { execSync } from 'node:child_process'
 
-const PUBLISH_COMMAND = 'pnpm --filter vite-plugin-pelelajs publish --access public --no-git-checks'
-
 /**
  * Publishes the Vite plugin with pnpm.
  *
@@ -10,7 +8,10 @@ const PUBLISH_COMMAND = 'pnpm --filter vite-plugin-pelelajs publish --access pub
  * `"pelelajs": "workspace:*"`, which makes the package impossible to install.
  */
 export function publishVitePlugin(): void {
-  execSync(PUBLISH_COMMAND, {
+  const provenanceFlag = process.env.CI ? ' --provenance' : ''
+  const publishCommand = `pnpm --filter vite-plugin-pelelajs publish --access public --no-git-checks${provenanceFlag}`
+
+  execSync(publishCommand, {
     stdio: 'inherit',
     encoding: 'utf-8',
   })

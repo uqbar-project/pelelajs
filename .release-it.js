@@ -31,7 +31,7 @@ module.exports = {
       'pnpm run build',
     ],
     'after:release': [
-      'npm publish ./packages/core --access public',
+      `npm publish ./packages/core --access public${process.env.CI ? ' --provenance' : ''}`,
       'tsx scripts/publish-vite-plugin.ts',
     ],
   },

@@ -15,7 +15,21 @@ This document describes how to publish a new version of PelelaJS to the NPM regi
 
 ## Automated Publishing (Recommended)
 
-This method uses GitHub Actions and is the preferred way to publish. It is already configured to work with OIDC (OpenID Connect), so **no manual tokens or additional configuration are required**.
+This method uses GitHub Actions and is the preferred way to publish. It runs non-interactively (`release-it --ci`) and authenticates with npm **OIDC Trusted Publishing**, so no long-lived npm token is needed and publish does not prompt for OTP/2FA.
+
+### Prerequisites
+
+Configure a **Trusted Publisher** in npmjs.com for **each** package: `pelelajs` and `vite-plugin-pelelajs`.
+
+1. In npmjs.com, open the package settings and go to **Trusted Publishing**.
+2. Add a **GitHub Actions** trusted publisher with:
+   - **Repository owner**: `uqbar-project`
+   - **Repository name**: `pelelajs`
+   - **Workflow filename**: `deploy-npm.yml`
+   - **Environment**: leave empty unless the workflow uses a GitHub environment.
+3. Repeat for the other package.
+
+The workflow already has the required CI setup: `id-token: write`, `registry-url: https://registry.npmjs.org`, an up-to-date npm CLI, and `--provenance` on CI publishes.
 
 ### Run the Workflow
 
@@ -41,28 +55,37 @@ The workflow will:
 
 - Build the unified bundle.
 
-- Publish to NPM with **Provenance**.
+- Publish to NPM with **Provenance** via OIDC.
 
 - Push the new version tag back to GitHub.
 
 ---
 
-## Manual Publishing
+## Local Publishing
 
-Use this method only for emergency hotfixes or local testing.
+Use this method when you need to publish from your machine. The release script works locally, but npm authentication is your responsibility: OIDC Trusted Publishing only works inside the configured GitHub Actions workflow.
 
-### Prerequisites for Manual Publishing
+### Prerequisites for Local Publishing
 
 Before running the release script, ensure:
 
-1. **You are logged in to npm** (or will be prompted to login):
+1. **You are authenticated in npm** with an account that can publish `pelelajs` and `vite-plugin-pelelajs`.
+
    ```bash
    pnpm login
    ```
 
-2. **Working directory state**: By default `release-it` requires a clean working directory and will abort if there are uncommitted changes. Choose one of the following:
+   `scripts/check-npm-auth.ts` runs before release and prompts you to login if `pnpm whoami` fails.
 
-- Commit or stash your changes before running the release.
+2. **Avoid interactive OTP during publish**. If your npm account requires 2FA/OTP for publish, `npm publish` can fail in non-interactive hooks with `EOTP`. For a local unattended publish, configure an npm token that your account/policy allows for publishing in `~/.npmrc`, for example:
+
+   ```ini
+   //registry.npmjs.org/:_authToken=${NPM_TOKEN}
+   ```
+
+   Then export `NPM_TOKEN` in your shell before running the release. If npm policy does not allow a non-interactive token for your account, use the GitHub Actions workflow instead.
+
+3. **Clean working directory**. By default `release-it` requires a clean working directory and will abort if there are uncommitted changes. Commit or stash your changes before running the release.
 
 ### 1. Run the Release Script
 
@@ -72,13 +95,7 @@ Execute from the root directory:
 pnpm run release:npm
 ```
 
-If you are not already logged in to npm, the script will:
-
-- Detect that you're not authenticated (via `pnpm whoami`).
-
-- **Prompt you to login**: Answer `y` to proceed with `pnpm login` interactively.
-
-- Once authenticated, continue with the release process.
+The command runs `tsx scripts/check-npm-auth.ts && release-it`. Locally, `release-it` stays interactive so you can confirm the version bump and review the changelog.
 
 ### 2. What the Script Does
 
@@ -86,17 +103,17 @@ The release script will:
 
 1. **Authenticate**: Verifies you are logged in to npm (prompts to login if needed).
 
-2. **Bumps Version**: Automatically increments the version based on release-it prompt.
+2. **Bump version**: Prompts for the version increment via `release-it`.
 
-3. **Updates CHANGELOG**: Generates a summary from recent commits and opens an editor for manual refinement.
+3. **Update CHANGELOG**: Generates a summary from recent commits and opens an editor for manual refinement.
 
-4. **Syncs Versions**: Updates `package.json` in `packages/core` and `packages/vite-plugin-pelelajs`.
+4. **Sync versions**: Updates `package.json` in `packages/core` and `packages/vite-plugin-pelelajs`.
 
 5. **Build**: Compiles all packages.
 
 6. **Publish**: Deploys `pelelajs` and `vite-plugin-pelelajs` to the NPM registry.
 
-7. **Git Operations**: Creates a release commit, a git tag (e.g., `npm-v0.5.4`), and pushes to `main` with tags.
+7. **Git operations**: Creates a release commit, a git tag (e.g., `npm-v0.5.4`), and pushes to `main` with tags.
 
 > **Do not publish `vite-plugin-pelelajs` with `npm publish` directly.**
 > Its `pelelajs` dependency uses the pnpm `workspace:*` protocol. Only
@@ -118,7 +135,7 @@ published.
 
    ```bash
    npm publish ./packages/core --access public
-   tsx scripts/publish-vite-plugin.ts
+   pnpm exec tsx scripts/publish-vite-plugin.ts
    ```
 
 3. Verify the published manifests:
@@ -131,8 +148,9 @@ published.
    The first command must print `dist/cli.cjs`; the second, a concrete version
    (never `workspace:*`).
 
-To avoid this in the future, publish from the GitHub Actions workflow (OIDC) or
-configure an npm automation token in `~/.npmrc`.
+To avoid this in the future, prefer the GitHub Actions workflow (OIDC Trusted
+Publishing, non-interactive). For local publishing, use an npm auth method that
+does not require interactive OTP prompts.
 
 ## Installation for Users
 
