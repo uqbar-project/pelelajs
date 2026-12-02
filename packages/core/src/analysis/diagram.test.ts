@@ -591,9 +591,7 @@ export class Cart {
           arrow: '-->',
         },
       ],
-      viewModelMembers: [
-        { name: 'selected', kind: 'property', typeName: 'Product | Other' },
-      ],
+      viewModelMembers: [{ name: 'selected', kind: 'property', typeName: 'Product | Other' }],
       domainClasses: [],
     })
   })
