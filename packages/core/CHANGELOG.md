@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## npm-v2.1.0 - 2026-12-02
+
+- 🔐 Using OIDC for releasing with CI
+- 🧩 Feat #126 binding diagram (#229)
+- 📚 Help updated (#226)
+- ⚡ Feat #74 performance checks (#225)
+
 ## npm-v2.0.1 - 2026-11-30
 
 - 🐛 Fix the npm release: publish `vite-plugin-pelelajs` with pnpm so `workspace:*` is rewritten, and declare CLI `bin` paths in the format npm 11 accepts.
