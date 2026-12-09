@@ -182,6 +182,30 @@ function templateContainsMethodBinding<T extends object>(
     .some((value) => isBareMethodReference(viewModel, value, itemName, indexName))
 }
 
+/**
+ * True when the element's own `if` names a view model property (not the loop item or index)
+ * whose value is currently falsy. The `if` then guards the collection, which may not exist yet
+ * (e.g. `if="producto" for-each="image of producto.imagenes"` while `producto` loads
+ * asynchronously), so the collection type is checked again on each render instead of failing.
+ */
+function isHiddenByOwnIf<T extends object>(
+  element: HTMLElement,
+  viewModel: ViewModel<T>,
+  itemName: string,
+  indexName: string | null,
+): boolean {
+  const condition = element.getAttribute('if')?.trim()
+  if (!condition) return false
+  const firstSegment = condition.split('.')[0]
+  if (firstSegment === itemName || firstSegment === indexName || !(firstSegment in viewModel)) {
+    return false
+  }
+  const value = condition.includes('.')
+    ? getNestedProperty(viewModel, condition)
+    : viewModel[condition as keyof typeof viewModel]
+  return !value
+}
+
 export function setupSingleForEachBinding<T extends object>(
   element: HTMLElement,
   viewModel: ViewModel<T>,
@@ -202,7 +226,7 @@ export function setupSingleForEachBinding<T extends object>(
   const collection = collectionName.includes('.')
     ? getNestedProperty(viewModel, collectionName)
     : viewModel[collectionName]
-  if (!Array.isArray(collection)) {
+  if (!Array.isArray(collection) && !isHiddenByOwnIf(element, viewModel, itemName, indexName)) {
     throw new InvalidPropertyTypeError({
       propertyName: collectionName,
       bindingKind: 'for-each',

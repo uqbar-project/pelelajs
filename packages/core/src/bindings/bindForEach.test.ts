@@ -621,6 +621,43 @@ describe('bindForEach', () => {
       expect(listItems[2].style.display).not.toBe('none')
     })
 
+    it('lets a falsy own if guard a collection that does not exist yet', () => {
+      container.innerHTML = `
+        <div>
+          <img if="producto" for-each="image of producto.imagenes" bind-src="image">
+        </div>
+      `
+
+      let render: (changedPath?: string) => void = () => {}
+      const viewModel = createReactiveViewModel(
+        { producto: undefined as { imagenes: string[] } | undefined },
+        (path: string) => render(path),
+      )
+
+      render = setupBindings(container, viewModel)
+      expect(container.querySelectorAll('img')).toHaveLength(0)
+
+      viewModel.producto = { imagenes: ['a.png', 'b.png'] }
+
+      const images = container.querySelectorAll('img')
+      expect(images).toHaveLength(2)
+      expect(images[0].getAttribute('src')).toBe('a.png')
+      expect(images[1].getAttribute('src')).toBe('b.png')
+      expect(images[0].style.display).not.toBe('none')
+    })
+
+    it('still rejects a missing collection when the own if is truthy or about the item', () => {
+      container.innerHTML = `<img if="ready" for-each="image of producto.imagenes">`
+      expect(() => setupForEachBindings(container, { ready: true, producto: undefined })).toThrow(
+        'must be an array',
+      )
+
+      container.innerHTML = `<img if="image" for-each="image of producto.imagenes">`
+      expect(() => setupForEachBindings(container, { producto: undefined })).toThrow(
+        'must be an array',
+      )
+    })
+
     it('should support bind-value on same element as for-each', () => {
       container.innerHTML = `
         <select>
