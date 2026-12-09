@@ -15,6 +15,18 @@ import { createDirectory } from './shell'
 export const BASE_TEMPLATE_FOR_CLI = 'base-template-for-cli'
 
 /**
+ * Template files stored under another name and renamed after copying.
+ * - _biome.json avoids conflicts with the monorepo's own Biome config.
+ * - _gitignore and _npmrc survive `npm publish`, which leaves .gitignore and .npmrc out of the
+ *   package; without them a generated project commits dist/ and Biome lints it.
+ */
+export const RENAMED_TEMPLATE_FILES: Record<string, string> = {
+  '_biome.json': 'biome.json',
+  _gitignore: '.gitignore',
+  _npmrc: '.npmrc',
+}
+
+/**
  * Recursively copy a directory.
  * Uses copyFileSync explicitly to ensure hidden files like .gitignore and .vscode contents are copied reliably.
  */
@@ -100,10 +112,11 @@ export function copyTemplate(projectPath: string): void {
     )
   }
 
-  // Rename _biome.json to biome.json to avoid conflicts in the monorepo
-  const biomePath = join(projectPath, '_biome.json')
-  if (existsSync(biomePath)) {
-    renameSync(biomePath, join(projectPath, 'biome.json'))
+  for (const [storedName, finalName] of Object.entries(RENAMED_TEMPLATE_FILES)) {
+    const storedPath = join(projectPath, storedName)
+    if (existsSync(storedPath)) {
+      renameSync(storedPath, join(projectPath, finalName))
+    }
   }
 }
 

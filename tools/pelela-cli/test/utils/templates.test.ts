@@ -78,6 +78,23 @@ describe('templates', () => {
       expect(existsSync(join(projectPath, 'public', HELP_FONT))).toBe(true)
     })
 
+    it('renames _gitignore and _npmrc, which npm publish would otherwise drop', () => {
+      const projectPath = join(tempDir, 'test-dotfiles')
+      copyTemplate(projectPath)
+
+      expect(existsSync(join(projectPath, '.gitignore'))).toBe(true)
+      expect(existsSync(join(projectPath, '_gitignore'))).toBe(false)
+      expect(readFileSync(join(projectPath, '.gitignore'), 'utf-8')).toMatch(/^dist\/$/m)
+      expect(existsSync(join(projectPath, '.npmrc'))).toBe(true)
+      expect(existsSync(join(projectPath, '_npmrc'))).toBe(false)
+    })
+
+    it('stores no file that npm publish leaves out of the package', () => {
+      const templatePath = getTemplatePath()
+      expect(existsSync(join(templatePath, '.gitignore'))).toBe(false)
+      expect(existsSync(join(templatePath, '.npmrc'))).toBe(false)
+    })
+
     it('throws error when template source is missing', async () => {
       const fs = await import('node:fs')
       const templatePath = getTemplatePath()
